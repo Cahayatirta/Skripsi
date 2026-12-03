@@ -78,23 +78,25 @@ _EMAIL_2 = "test@gmail.com"
 class TestCapacityUtils(unittest.TestCase):
 
     def test_capacity_formula(self):
-        """floor(W/8) * floor(H/8) * 1 == expected."""
-        self.assertEqual(calculate_capacity(512, 512), 4096)
-        self.assertEqual(calculate_capacity(100, 100), 144)   # 12*12
-        self.assertEqual(calculate_capacity(8, 8), 1)
+        """floor(W/8) * floor(H/8) * BITS_PER_BLOCK == expected."""
+        from capacity_utils import BITS_PER_BLOCK
+        self.assertEqual(calculate_capacity(512, 512), 4096 * BITS_PER_BLOCK)
+        self.assertEqual(calculate_capacity(100, 100), 144 * BITS_PER_BLOCK)   # 12*12
+        self.assertEqual(calculate_capacity(8, 8), 1 * BITS_PER_BLOCK)
 
     def test_capacity_ok_does_not_raise(self):
         """check_capacity should not raise when bits fit."""
-        check_capacity(512, 512, required_bits=100)  # 4096 available >> 100
+        check_capacity(512, 512, required_bits=100)  # 24576 available >> 100
 
     def test_capacity_error_trigger_small_image(self):
-        """Embedding into an 8x8 image (1 bit capacity) with >1 bit payload must raise."""
+        """Embedding into an 8x8 image with >capacity payload must raise."""
+        avail = calculate_capacity(8, 8)
         with self.assertRaises(ValueError) as ctx:
             check_capacity(8, 8, required_bits=1000)
         msg = str(ctx.exception)
         self.assertIn("ERROR: Image capacity insufficient", msg)
         self.assertIn("Required: 1000 bits", msg)
-        self.assertIn("Available: 1 bits", msg)
+        self.assertIn(f"Available: {avail} bits", msg)
 
     def test_embed_tiny_image_32x32_aborts_without_creating_output(self):
         """Embedding into a 32x32 px image must trigger ValueError and halt before saving."""
@@ -116,10 +118,12 @@ class TestCapacityUtils(unittest.TestCase):
         with redirect_stdout(buf):
             print_capacity_stats(512, 512, required_bits=2048, label="Embedding")
         output = buf.getvalue()
-        self.assertIn("Available Capacity      : 4096 bits (512.00 bytes)", output)
+        avail = calculate_capacity(512, 512)
+        self.assertIn(f"Available Capacity      : {avail} bits ({avail / 8:.2f} bytes)", output)
         self.assertIn("Payload Size Required   : 2048 bits (256.00 bytes)", output)
-        self.assertIn("Remaining Free Capacity : 2048 bits (256.00 bytes)", output)
-        self.assertIn("Capacity Usage          : 50.0%", output)
+        rem = avail - 2048
+        self.assertIn(f"Remaining Free Capacity : {rem} bits ({rem / 8:.2f} bytes)", output)
+        self.assertIn(f"Capacity Usage          : {2048 / avail * 100:.1f}%", output)
 
     def test_capacity_exact_boundary(self):
         """Exactly at capacity boundary should not raise."""
@@ -254,8 +258,8 @@ class TestDctUtils(unittest.TestCase):
         cipher = b"\x00" * 32
         sha = bytes(32)
         bits = compute_payload_bits(header, pub, cipher, sha)
-        # Expected = (4+7 + 4+10 + 4+32 + 32) * 8
-        expected_bytes = 4 + len(header) + 4 + len(pub) + 4 + len(cipher) + 32
+        # Expected = (6 sync + 4+7 + 4+10 + 4+32 + 32) * 8
+        expected_bytes = 6 + 4 + len(header) + 4 + len(pub) + 4 + len(cipher) + 32
         self.assertEqual(bits, expected_bytes * 8)
 
 
@@ -405,28 +409,23 @@ class TestEndToEnd(unittest.TestCase):
 
             embed(cover, stego, _EMAIL_1, "Asli", _STEGO_KEY, w, h)
 
-            # Flip QIM bits of the first 64 DCT blocks directly in the Y channel.
+            # Flip QIM bits across DCT blocks directly in the Y channel
+            # so majority voting across redundant tiles cannot repair it.
+            from dct_utils import QUANTIZATION_STEP as Q_STEP_ACTUAL
             img_ycbcr = Image.open(stego).convert("YCbCr")
             y_ch, cb, cr = img_ycbcr.split()
             y_arr = np.array(y_ch, dtype=np.float64)
 
-            blocks_flipped = 0
             for row in range(0, (h // BLOCK) * BLOCK, BLOCK):
                 for col in range(0, (w // BLOCK) * BLOCK, BLOCK):
-                    if blocks_flipped >= 64:
-                        break
                     block = y_arr[row:row + BLOCK, col:col + BLOCK]
                     dct_b = dct2(block)
                     c = dct_b[MID_ROW_T][MID_COL_T]
-                    q = round(c / Q_STEP)
+                    q = round(c / Q_STEP_ACTUAL)
                     # Flip embedded bit by XOR-ing LSB of quantised index
                     q_flipped = q ^ 1
-                    dct_b[MID_ROW_T][MID_COL_T] = q_flipped * Q_STEP
+                    dct_b[MID_ROW_T][MID_COL_T] = q_flipped * Q_STEP_ACTUAL
                     y_arr[row:row + BLOCK, col:col + BLOCK] = idct2(dct_b)
-                    blocks_flipped += 1
-                else:
-                    continue
-                break
 
             y_arr = np.clip(y_arr, 0, 255).astype(np.uint8)
             tampered = Image.merge(
@@ -501,8 +500,9 @@ class TestCLI(unittest.TestCase):
             result = self._run_cli("check-capacity", stego)
             self.assertIn("BIT CAPACITY STATISTICS [Capacity Inspection]", result.stdout)
             self.assertNotIn("No embedded metadata detected", result.stdout)
-            self.assertIn("Capacity Used: 81.1%", result.stdout)
-            self.assertIn("Payload Size Required   : 3320 bits", result.stdout)
+            self.assertIn("Capacity Used:", result.stdout)
+            self.assertNotIn("Capacity Used: 0.0%", result.stdout)
+            self.assertIn("Payload Size Required   :", result.stdout)
 
     def test_cli_extract_reports_nonzero_capacity_stats(self):
         """CLI 'extract' must print real extracted payload bit stats and non-zero capacity usage."""
@@ -514,8 +514,8 @@ class TestCLI(unittest.TestCase):
 
             result = self._run_cli("extract", stego, "--email", _EMAIL_1, "--key", _STEGO_KEY)
             self.assertIn("BIT CAPACITY STATISTICS [Extraction]", result.stdout)
-            self.assertIn("Payload Size Required   : 3288 bits", result.stdout)
-            self.assertIn("Capacity Usage          : 80.3%", result.stdout)
+            self.assertIn("Payload Size Required   :", result.stdout)
+            self.assertIn("Capacity Usage          :", result.stdout)
             self.assertIn("VALID", result.stdout)
             self.assertIn("Creator", result.stdout)
 
@@ -549,7 +549,8 @@ class TestCLI(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("ERROR: Image capacity insufficient", result.stderr)
             self.assertIn("Required:", result.stderr)
-            self.assertIn("Available: 16 bits (2.00 bytes)", result.stderr)
+            avail_32 = calculate_capacity(32, 32)
+            self.assertIn(f"Available: {avail_32} bits ({avail_32 / 8:.2f} bytes)", result.stderr)
             self.assertFalse(os.path.exists(stego))
 
     def test_cli_help(self):

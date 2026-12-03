@@ -175,16 +175,16 @@ class TestStreamlitAppTest(unittest.TestCase):
     """Test Streamlit component lifecycle using AppTest."""
 
     def test_app_unauthenticated_state(self):
-        """Unauthenticated session shows login/registration portal and halts before main 3 tabs."""
+        """Unauthenticated session shows login/register/guest portal and halts before main app."""
         from streamlit.testing.v1 import AppTest
 
         at = AppTest.from_file("app.py")
         at.run()
         self.assertFalse(at.exception)
-        # Login and registration inputs should be present
+        # Login and registration inputs + Guest tab should be present
         self.assertTrue(len(at.text_input) >= 1)
-        # Main application 3 tabs should NOT be rendered yet (only the 2 auth portal sub-tabs)
-        self.assertNotEqual(len(at.tabs), 3)
+        self.assertEqual(len(at.tabs), 3)
+        self.assertIn("Guest", at.tabs[2].label)
 
     def test_app_authenticated_user_state(self):
         """Authenticated session renders all 3 tabs and displays user profile in sidebar."""

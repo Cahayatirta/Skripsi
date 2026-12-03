@@ -26,17 +26,22 @@ import streamlit as st
 from env_utils import load_env, get_stego_key, get_admin_key
 from embedder import (
     embed,
-    _try_extract_existing,
-    _current_iso_timestamp,
+    simulate_compact_payload_bits,
 )
-from crypto_utils import aes_encrypt, sha256_hash, aes_decrypt, verify_sha256
-from dct_utils import extract_payload, compute_payload_bits
+from extractor import extract_full_details, extract_public_only
 from capacity_utils import (
     calculate_capacity,
     get_embedded_payload_bits,
     BLOCK_SIZE,
 )
 from rbac_utils import Role, determine_role, is_full_access, role_label
+
+# Admin Batch Export helper (modular, no core module changes)
+from batch_export_utils import (
+    run_batch_extraction,
+    df_to_csv_bytes,
+    df_to_excel_bytes,
+)
 
 # Authentication & OTP utilities
 from auth_utils import (
@@ -89,50 +94,20 @@ def compute_preview_payload_bits(
     status: str,
 ) -> int:
     """
-    Simulate required payload bit length using the backend STEGO_SECRET_KEY.
+    Simulate required compact binary payload bit length using backend STEGO_SECRET_KEY.
     The secret key is loaded internally and never exposed to the frontend.
     """
     stego_key = get_stego_key()
-    now_ts = _current_iso_timestamp()
-    creator_credential, credential_history = _try_extract_existing(cover_path, stego_key)
-
-    if creator_credential is None:
-        creator_credential = {
-            "creator_email": user_email,
-            "created_at": now_ts,
-        }
-        credential_history = []
-
-    sim_history = list(credential_history)
-    sim_history.append(
-        {
-            "action": status,
-            "user_email": user_email,
-            "timestamp": now_ts,
-        }
+    with Image.open(cover_path) as im:
+        w, h = im.size
+    return simulate_compact_payload_bits(
+        cover_path=cover_path,
+        user_email=user_email,
+        status=status,
+        stego_key=stego_key,
+        image_width=w,
+        image_height=h,
     )
-
-    public_metadata = {
-        "current_status": status,
-        "last_modified_by": user_email,
-    }
-
-    private_metadata = {
-        "creator_credential": creator_credential,
-        "credential_history": sim_history,
-    }
-
-    private_json = json.dumps(private_metadata, ensure_ascii=False)
-    ciphertext, iv = aes_encrypt(private_json, stego_key)
-    integrity_hash = sha256_hash(ciphertext)
-
-    header_dict = {"version": 1, "iv": iv.hex()}
-    header_bytes = json.dumps(header_dict, separators=(",", ":")).encode("utf-8")
-    pub_bytes = json.dumps(public_metadata, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-    cipher_bytes = ciphertext
-    sha256_bytes = integrity_hash
-
-    return compute_payload_bits(header_bytes, pub_bytes, cipher_bytes, sha256_bytes)
 
 
 # ---------------------------------------------------------------------------
@@ -223,8 +198,12 @@ if not st.session_state["logged_in"]:
                 st.rerun()
 
         else:
-            # Login / Register Mode Tabs
-            auth_tab_login, auth_tab_register = st.tabs(["🔐 Masuk / Login", "📝 Registrasi Akun Baru"])
+            # Login / Register / Guest Verification Mode Tabs
+            auth_tab_login, auth_tab_register, auth_tab_guest = st.tabs([
+                "🔐 Masuk / Login",
+                "📝 Registrasi Akun Baru",
+                "🔍 Verifikasi Publik (Guest)",
+            ])
 
             # --- SUB-TAB: LOGIN ---
             with auth_tab_login:
@@ -309,6 +288,49 @@ if not st.session_state["logged_in"]:
                         else:
                             st.error(f"❌ {reg_msg}")
 
+            # --- SUB-TAB: PUBLIC GUEST VERIFICATION (UNAUTHENTICATED) ---
+            with auth_tab_guest:
+                st.markdown("### 🔍 Verifikasi Publik Tanpa Login (Guest)")
+                st.info(
+                    "Unggah citra stego untuk memeriksa **keaslian struktur (SHA-256)** dan "
+                    "**riwayat status publik** tanpa perlu login. Identitas pembuat & log "
+                    "operator tetap terenkripsi."
+                )
+                guest_file = st.file_uploader(
+                    "Unggah Citra Stego (.png/.jpg/.jpeg):",
+                    type=["png", "jpg", "jpeg"],
+                    key="guest_public_uploader",
+                )
+                if guest_file is not None:
+                    st.image(Image.open(guest_file), caption=guest_file.name, width=280)
+                    if st.button("🔍 Periksa Status Publik", type="primary", use_container_width=True, key="guest_verify_btn"):
+                        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp_g:
+                            tmp_g_path = tmp_g.name
+                            guest_file.seek(0)
+                            tmp_g.write(guest_file.read())
+                        try:
+                            g_det = extract_public_only(tmp_g_path)
+                            if g_det["status_code"] == "NO_METADATA":
+                                st.error("🚨 Tidak ditemukan metadata steganografi yang valid pada gambar ini.")
+                            elif g_det["status_code"] == "TAMPERED_CORRUPTED":
+                                st.error(f"❌ {g_det['integrity_label']}")
+                                if g_det.get("status_history"):
+                                    st.warning("Riwayat Status Terbaca: " + " → ".join(g_det["status_history"]))
+                            else:
+                                st.success(f"✅ {g_det['integrity_label']}")
+                                st.metric("Status Terakhir", g_det["pub_data"].get("current_status", "N/A"))
+                                if g_det.get("status_history"):
+                                    st.markdown("**Riwayat Status Publik:**")
+                                    for idx, st_item in enumerate(g_det["status_history"], 1):
+                                        st.write(f"{idx}. `{st_item}`")
+                                st.caption("🔒 Detail email pembuat & timestamp terenkripsi (login sebagai Pembuat / Admin untuk melihat).")
+                        finally:
+                            if os.path.exists(tmp_g_path):
+                                try:
+                                    os.remove(tmp_g_path)
+                                except OSError:
+                                    pass
+
     st.stop()
 
 
@@ -347,6 +369,19 @@ tab1, tab2, tab3 = st.tabs([
     "🔍 Extract & Verify",
     "📊 Capacity Inspector",
 ])
+
+# Admin-only 4th tab (conditionally rendered)
+_is_admin_session = (
+    st.session_state.get("is_admin", False)
+    and st.session_state.get("user_email") == ADMIN_EMAIL
+)
+if _is_admin_session:
+    tab1, tab2, tab3, tab4 = st.tabs([
+        "📥 Embed Metadata",
+        "🔍 Extract & Verify",
+        "📊 Capacity Inspector",
+        "📦 Batch Extract (Admin)",
+    ])
 
 
 # ===========================================================================
@@ -528,61 +563,62 @@ with tab2:
                 tmp_extract.write(stego_file.read())
 
             try:
-                # 1. Inspect and extract raw DCT payload
-                try:
-                    header_bytes, pub_bytes, cipher_bytes, sha256_bytes = extract_payload(tmp_extract_path)
-                except ValueError:
+                # 1. Resilient extraction + dual-layer tamper check
+                stego_key = get_stego_key()
+                details = extract_full_details(tmp_extract_path, stego_key)
+                status_code = details["status_code"]
+
+                if status_code == "NO_METADATA":
                     st.error("🚨 Tidak ditemukan metadata steganografi yang valid pada gambar ini.")
+                    if details.get("partial_fragments"):
+                        st.warning(f"Fragmen terbaca: {details['partial_fragments']}")
                     st.stop()
 
                 # Calculate extracted payload bit size & capacity statistics
-                extracted_bits = compute_payload_bits(header_bytes, pub_bytes, cipher_bytes, sha256_bytes)
-                img = Image.open(tmp_extract_path)
-                w, h = img.size
-                img.close()
+                extracted_bits = details["extracted_bits"]
+                w, h = details["curr_width"], details["curr_height"]
                 avail_bits = calculate_capacity(w, h)
                 used_pct = (extracted_bits / avail_bits * 100) if avail_bits > 0 else 0.0
 
                 st.markdown("### 📊 Statistik Kapasitas Payload")
                 ec1, ec2, ec3 = st.columns(3)
-                ec1.metric("Ukuran Payload Terekstraksi", f"{extracted_bits} bits", f"{extracted_bits / 8:.2f} bytes")
+                ec1.metric("Ukuran Payload Frame", f"{extracted_bits} bits", f"{extracted_bits / 8:.2f} bytes")
                 ec2.metric("Kapasitas Terpakai", f"{used_pct:.1f}%")
                 ec3.metric("Total Kapasitas Citra", f"{avail_bits} bits", f"{avail_bits / 8:.2f} bytes")
                 st.markdown("---")
 
-                # 2. SHA-256 Integrity Verification
-                integrity_ok = verify_sha256(cipher_bytes, sha256_bytes)
-                st.markdown("### 🛡️ Status Integritas Citra (SHA-256)")
-                if integrity_ok:
-                    st.success("✅ STATUS INTEGRITAS: VALID (SHA-256 Match) — Metadata otentik dan belum dimodifikasi.")
+                # 2. Dual-Layer Integrity Verification
+                st.markdown("### 🛡️ Status Integritas Citra (SHA-256 & Dimensi)")
+                if status_code == "VALID":
+                    st.success(f"✅ STATUS INTEGRITAS: {details['integrity_label']}")
+                elif status_code == "TAMPERED_CROPPED":
+                    st.error(
+                        f"⚠️ STATUS INTEGRITAS: TAMPERED (Cropped - Metadata Recovered)\n\n"
+                        f"{details['integrity_label']} | Resync Grid Offset: `{details['grid_offset']}`"
+                    )
+                    st.warning(
+                        f"Citra telah dipotong/dimodifikasi dari dimensi asli "
+                        f"**{details['orig_width']}×{details['orig_height']} px** menjadi "
+                        f"**{w}×{h} px**, namun metadata yang tersisa berhasil dipulihkan melalui redundansi siklik."
+                    )
                 else:
-                    st.error("❌ STATUS INTEGRITAS: GAGAL / TERKONTAMINASI (SHA-256 Mismatch) — Citra telah dimanipulasi atau rusak!")
+                    st.error(f"❌ STATUS INTEGRITAS: {details['integrity_label']}")
+                    if details.get("pub_data"):
+                        st.warning(f"Fragmen Public Metadata yang terselamatkan: {details['pub_data']}")
+                    elif details.get("partial_fragments"):
+                        st.warning(f"Fragmen teks terbaca: {details['partial_fragments']}")
                     st.stop()
 
                 # 3. Public Metadata (always accessible)
-                try:
-                    pub_data = json.loads(pub_bytes.decode("utf-8"))
-                except json.JSONDecodeError:
-                    pub_data = {}
-
+                pub_data = details["pub_data"]
                 st.markdown("### 📋 Public Metadata")
                 pb1, pb2 = st.columns(2)
                 pb1.info(f"**Status Terakhir:** {pub_data.get('current_status', 'N/A')}")
                 pb2.info(f"**Terakhir Diubah Oleh:** {pub_data.get('last_modified_by', 'N/A')}")
 
-                # 4. Decrypt Private Metadata (using backend STEGO_SECRET_KEY)
-                stego_key = get_stego_key()
-                try:
-                    header_dict = json.loads(header_bytes.decode("utf-8"))
-                    iv = bytes.fromhex(header_dict["iv"])
-                    private_json = aes_decrypt(cipher_bytes, iv, stego_key)
-                    private_data = json.loads(private_json)
-                except Exception as dec_exc:
-                    st.error(f"Gagal melakukan dekripsi private metadata: {dec_exc}")
-                    st.stop()
-
-                creator_credential = private_data.get("creator_credential", {})
-                credential_history = private_data.get("credential_history", [])
+                # 4. Recovered Private Metadata + RBAC
+                creator_credential = details["creator_credential"]
+                credential_history = details["credential_history"]
                 creator_email = creator_credential.get("creator_email", "")
 
                 # 5. Role-Based Access Control (RBAC)
@@ -695,3 +731,124 @@ with tab3:
                     os.remove(tmp_insp_path)
                 except OSError:
                     pass
+
+
+# ===========================================================================
+# TAB 4: Batch Extract & Export (ADMIN ONLY)
+# ===========================================================================
+if _is_admin_session:
+    with tab4:
+        st.header("📦 Batch Metadata Extraction & Export — Admin Only")
+        st.markdown(
+            "Upload beberapa stego image sekaligus untuk mengekstraksi metadata "
+            "secara massal, memverifikasi integritas SHA-256, dan mengunduh laporan "
+            "dalam format **CSV** atau **Excel (.xlsx)**."
+        )
+
+        # ── Security Gate: Admin Secret Key ───────────────────────────────
+        st.markdown("---")
+        st.subheader("🔑 Verifikasi Admin Secret Key")
+        batch_admin_key = st.text_input(
+            "Masukkan Admin Secret Key:",
+            type="password",
+            placeholder="ADMIN_KEY dari file .env",
+            key="batch_admin_key_input",
+            help="Kunci ini divalidasi terhadap ADMIN_KEY di file .env backend.",
+        )
+
+        env_admin_key = get_admin_key()
+        admin_key_valid = bool(batch_admin_key) and (batch_admin_key == env_admin_key)
+
+        if batch_admin_key and not admin_key_valid:
+            st.error("❌ Admin Secret Key tidak valid!")
+
+        # ── Multi-File Upload ──────────────────────────────────────────────
+        st.markdown("---")
+        st.subheader("📂 Upload Stego Images (Batch)")
+        batch_files = st.file_uploader(
+            "Upload Stego Images (Batch)",
+            type=["png", "jpg", "jpeg"],
+            accept_multiple_files=True,
+            key="batch_stego_uploader",
+            disabled=not admin_key_valid,
+        )
+
+        if not admin_key_valid:
+            st.info("🔒 Masukkan Admin Secret Key yang valid di atas untuk mengaktifkan fitur batch.")
+
+        if admin_key_valid and batch_files:
+            st.markdown(f"**{len(batch_files)} file** siap diproses.")
+
+            if st.button("🚀 Extract All & Generate Report", type="primary", key="batch_run_btn"):
+                # ── Progress feedback ──────────────────────────────────────
+                progress_bar = st.progress(0)
+                status_text  = st.empty()
+
+                file_pairs = []
+                for i, f in enumerate(batch_files):
+                    status_text.text(f"Mempersiapkan file {i + 1} of {len(batch_files)}: {f.name}…")
+                    file_pairs.append((f.name, f.getvalue()))
+                    progress_bar.progress(int((i + 1) / len(batch_files) * 30))
+
+                status_text.text("Memproses ekstraksi dan verifikasi metadata…")
+
+                # ── Core batch processing (via batch_export_utils) ──────────
+                try:
+                    result_df = run_batch_extraction(file_pairs)
+                except Exception as batch_exc:
+                    st.error(f"Batch processing error: {batch_exc}")
+                    st.stop()
+
+                progress_bar.progress(100)
+                status_text.text("✅ Semua file selesai diproses.")
+
+                # Persist result in session_state so it survives re-renders
+                st.session_state["batch_result_df"] = result_df
+
+        # ── Display results whenever they exist in session_state ───────────
+        if admin_key_valid and "batch_result_df" in st.session_state:
+            result_df = st.session_state["batch_result_df"]
+
+            # ── Summary KPIs ───────────────────────────────────────────────
+            st.markdown("---")
+            st.subheader("📊 Ringkasan Hasil Ekstraksi")
+
+            total_files  = len(result_df)
+            valid_count  = int((result_df["Integrity Status"] == "VALID").sum())
+            failed_count = total_files - valid_count
+
+            k1, k2, k3 = st.columns(3)
+            k1.metric("Total File Diproses",    total_files)
+            k2.metric("✅ Integritas Valid",     valid_count,  delta=f"{valid_count}/{total_files}")
+            k3.metric("❌ Tampered / Gagal",     failed_count, delta=f"{failed_count}/{total_files}",
+                      delta_color="inverse" if failed_count > 0 else "off")
+
+            # ── Interactive Data Table ─────────────────────────────────────
+            st.markdown("---")
+            st.subheader("📋 Tabel Hasil Batch Ekstraksi")
+            st.dataframe(result_df, use_container_width=True, hide_index=True)
+
+            # ── Export Buttons ─────────────────────────────────────────────
+            st.markdown("---")
+            st.subheader("⬇️ Unduh Laporan")
+            dl_col1, dl_col2 = st.columns(2)
+
+            with dl_col1:
+                csv_bytes = df_to_csv_bytes(result_df)
+                st.download_button(
+                    label="⬇️ Download CSV",
+                    data=csv_bytes,
+                    file_name="batch_stego_extraction_report.csv",
+                    mime="text/csv",
+                    use_container_width=True,
+                )
+
+            with dl_col2:
+                xlsx_bytes = df_to_excel_bytes(result_df)
+                st.download_button(
+                    label="⬇️ Download Excel (.xlsx)",
+                    data=xlsx_bytes,
+                    file_name="batch_stego_extraction_report.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    use_container_width=True,
+                )

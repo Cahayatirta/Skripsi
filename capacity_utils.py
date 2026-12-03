@@ -4,11 +4,10 @@ capacity_utils.py
 DCT capacity calculation and bit-statistics reporting.
 """
 
-import math
 from typing import Optional
 
 
-BITS_PER_BLOCK: int = 1  # bits embedded per 8x8 DCT block (default: 1)
+BITS_PER_BLOCK: int = 2  # 2 mid-frequency coefficients per 8x8 DCT block (high SSIM/PSNR)
 BLOCK_SIZE: int = 8
 
 
@@ -21,6 +20,22 @@ def calculate_capacity(width: int, height: int, bits_per_block: int = BITS_PER_B
     return (width // BLOCK_SIZE) * (height // BLOCK_SIZE) * bits_per_block
 
 
+def calculate_redundancy_copies(
+    width: int,
+    height: int,
+    required_bits: int,
+    bits_per_block: int = BITS_PER_BLOCK,
+) -> int:
+    """
+    Return how many full redundant copies of *required_bits* (including sync
+    header) can fit in the image's available 8x8 DCT blocks.
+    """
+    if required_bits <= 0:
+        return 0
+    available = calculate_capacity(width, height, bits_per_block)
+    return available // required_bits
+
+
 def check_capacity(
     width: int,
     height: int,
@@ -28,7 +43,7 @@ def check_capacity(
     bits_per_block: int = BITS_PER_BLOCK,
 ) -> None:
     """
-    Assert that the image can hold *required_bits*.
+    Assert that the image can hold at least one copy of *required_bits*.
 
     Raises:
         ValueError: with a descriptive abort message if capacity is insufficient.
@@ -64,6 +79,7 @@ def print_capacity_stats(
     remaining_bits = available_bits - required_bits
     remaining_bytes = remaining_bits / 8
     usage_pct = (required_bits / available_bits * 100) if available_bits > 0 else 0.0
+    copies = calculate_redundancy_copies(width, height, required_bits, bits_per_block)
 
     sep = "=" * 54
     print(sep)
@@ -76,6 +92,8 @@ def print_capacity_stats(
     print(f"  Payload Size Required   : {required_bits} bits ({required_bytes:.2f} bytes)")
     print(f"  Remaining Free Capacity : {remaining_bits} bits ({remaining_bytes:.2f} bytes)")
     print(f"  Capacity Usage          : {usage_pct:.1f}%")
+    if required_bits > 0:
+        print(f"  Cyclic Redundancy       : {copies}x copies across image")
     print(sep)
 
 
@@ -86,16 +104,21 @@ print_bit_stats = print_capacity_stats
 def get_embedded_payload_bits(image_path: str) -> int:
     """
     Inspect the image for an existing DCT embedded payload header.
-    Returns the total number of bits embedded if valid, or 0 if not found.
+    Returns the total number of bits embedded per frame (including sync header)
+    if valid, or 0 if not found.
     """
     try:
-        import json
-        from dct_utils import extract_payload, compute_payload_bits
+        from dct_utils import extract_payload_resilient, SYNC_HEADER_BITS
 
-        header_bytes, pub_bytes, cipher_bytes, sha256_bytes = extract_payload(image_path)
-        header_dict = json.loads(header_bytes.decode("utf-8"))
-        if "version" in header_dict and len(sha256_bytes) == 32:
-            return compute_payload_bits(header_bytes, pub_bytes, cipher_bytes, sha256_bytes)
+        res = extract_payload_resilient(image_path)
+        if not res["found"]:
+            return 0
+        if res.get("format") == "compact":
+            return SYNC_HEADER_BITS + len(res["raw_body"]) * 8
+        from dct_utils import compute_payload_bits
+        return compute_payload_bits(
+            res["header_bytes"], res["pub_bytes"], res["cipher_bytes"], res["sha256_bytes"]
+        )
     except Exception:
         pass
     return 0
@@ -103,4 +126,3 @@ def get_embedded_payload_bits(image_path: str) -> int:
 
 # Alias for capacity inspection
 inspect_capacity = get_embedded_payload_bits
-

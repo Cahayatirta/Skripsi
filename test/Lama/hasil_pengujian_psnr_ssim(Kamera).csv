@@ -1,0 +1,6 @@
+No,Nama Cover,Nama Stego,Dimensi (px),Cover (KB),Stego (KB),Selisih (KB),Perubahan (%),MSE,PSNR (dB),SSIM,Status Kualitas
+1,Kamera 1.png,stego_Kamera 1.png,2976x2233,6873.61,6899.95,26.34,0.38,2.1628,44.78,0.996384,Layak (Imperceptible)
+2,Kamera 2.png,stego_Kamera 2.png,2976x3968,10961.77,11036.75,74.97,0.68,1.7662,45.66,0.994219,Layak (Imperceptible)
+3,Kamera 3.png,stego_Kamera 3.png,2160x3840,7873.13,7958.06,84.93,1.08,2.3477,44.42,0.996864,Layak (Imperceptible)
+4,Kamera 4.png,stego_Kamera 4.png,2160x3840,5030.9,5214.51,183.61,3.65,2.2106,44.69,0.973294,Perlu Evaluasi
+5,Kamera 5.png,stego_Kamera 5.png,2160x3840,6810.51,6904.83,94.32,1.38,2.262,44.59,0.98765,Layak (Imperceptible)

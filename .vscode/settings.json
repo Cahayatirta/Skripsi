@@ -1,0 +1,11 @@
+{
+    "sqltools.connections": [
+        {
+            "previewLimit": 50,
+            "driver": "SQLite",
+            "database": "${workspaceFolder:Coba Coba}/users.db",
+            "name": "skriipsi"
+        }
+    ],
+    "sqltools.useNodeRuntime": true
+}

@@ -1,0 +1,26 @@
+filename,group,initial_status,creator_email,subsequent_status,editor_email,history_count,available_capacity_bits,used_capacity_bits,capacity_usage_pct,psnr_db,sha256_integrity,history_verified,overall_status,error_message,exec_time_ms
+Poster 2.png,Group B (Multi-User),AI Generated,qc.inspector@gmail.com,Edited,lead.editor@gmail.com,2,31800,4024,12.65,38.72,VALID,True,PASSED,,2902.86
+Poster 1.png,Group B (Multi-User),AI Generated,editor1.photo@gmail.com,Edited,designer.alpha@gmail.com,1,31520,3280,10.41,39.21,VALID,False,FAILED (Verification Mismatch),,2458.67
+Poster 4.png,Group B (Multi-User),Original,curator.digital@gmail.com,Edited,reviewer.team@gmail.com,2,24576,4168,16.96,39.37,VALID,True,PASSED,,1902.72
+Poster 5.png,Group B (Multi-User),AI Generated,qc.inspector@gmail.com,Edited,artist.studio@gmail.com,2,24576,4040,16.44,38.38,VALID,True,PASSED,,1893.48
+Generate AI 2.png,Group B (Multi-User),Original,lead.editor@gmail.com,Edited,reviewer.team@gmail.com,2,24435,4040,16.53,38.34,VALID,True,PASSED,,2097.36
+kodim09.png,Group A (Single),Original,cahayatirta11@gmail.com,N/A,N/A,1,6144,3288,53.52,40.57,VALID,True,PASSED,,493.19
+Generate AI 4.png,Group A (Single),Edited,editor1.photo@gmail.com,N/A,N/A,0,2240,0,0.0,0.0,N/A,False,SKIPPED (Insufficient Capacity),"ERROR: Image capacity insufficient. Required: 3272 bits (409.00 bytes), Available: 2240 bits (280.00 bytes). Please use a larger image or reduce metadata length.",121.42
+Generate AI 1.png,Group A (Single),Original,designer.alpha@gmail.com,N/A,N/A,1,9088,3296,36.27,41.54,VALID,True,PASSED,,604.25
+kodim03.png,Group A (Single),Edited,cahayatirta11@gmail.com,N/A,N/A,1,6144,3272,53.26,40.56,VALID,True,PASSED,,437.33
+kodim01.png,Group A (Single),Edited,editor1.photo@gmail.com,N/A,N/A,1,6144,3272,53.26,40.45,VALID,True,PASSED,,561.23
+Bukti TF 2.png,Group A (Single),Original,cahayatirta11@gmail.com,N/A,N/A,1,10560,3288,31.14,45.1,VALID,True,PASSED,,463.33
+kodim02.png,Group A (Single),AI Generated,cahayatirta11@gmail.com,N/A,N/A,1,6144,3320,54.04,40.38,VALID,True,PASSED,,438.77
+kodim04.png,Group A (Single),Original,qc.inspector@gmail.com,N/A,N/A,1,6144,3280,53.39,40.21,VALID,True,PASSED,,425.65
+kodim06.png,Group A (Single),Original,editor1.photo@gmail.com,N/A,N/A,1,6144,3288,53.52,40.49,VALID,True,PASSED,,408.57
+kodim07.png,Group A (Single),Edited,curator.digital@gmail.com,N/A,N/A,1,6144,3288,53.52,40.47,VALID,True,PASSED,,855.23
+Bukti TF 4.png,Group A (Single),Edited,designer.alpha@gmail.com,N/A,N/A,1,10560,3280,31.06,45.18,VALID,True,PASSED,,502.01
+Generate AI 5.png,Group A (Single),Original,qc.inspector@gmail.com,N/A,N/A,0,2240,0,0.0,0.0,N/A,False,SKIPPED (Insufficient Capacity),"ERROR: Image capacity insufficient. Required: 3280 bits (410.00 bytes), Available: 2240 bits (280.00 bytes). Please use a larger image or reduce metadata length.",152.49
+Bukti TF 1.png,Group A (Single),Original,lead.editor@gmail.com,N/A,N/A,0,18800,0,0.0,0.0,N/A,False,FAILED (INTEGRITY ERROR: Metadata has been altered or corrupted.),INTEGRITY ERROR: Metadata has been altered or corrupted.,510.56
+Poster 3.png,Group A (Single),Original,reviewer.team@gmail.com,N/A,N/A,1,22680,3288,14.5,43.35,VALID,True,PASSED,,1363.15
+kodim05.png,Group A (Single),Original,editor1.photo@gmail.com,N/A,N/A,1,6144,3288,53.52,40.36,VALID,True,PASSED,,444.37
+kodim10.png,Group A (Single),AI Generated,qc.inspector@gmail.com,N/A,N/A,1,6144,3312,53.91,40.58,VALID,True,PASSED,,579.0
+Bukti TF 5.png,Group A (Single),Original,editor1.photo@gmail.com,N/A,N/A,0,10560,0,0.0,0.0,N/A,False,FAILED (INTEGRITY ERROR: Metadata has been altered or corrupted.),INTEGRITY ERROR: Metadata has been altered or corrupted.,318.34
+Generate AI 3.png,Group A (Single),AI Generated,curator.digital@gmail.com,N/A,N/A,0,2240,0,0.0,0.0,N/A,False,SKIPPED (Insufficient Capacity),"ERROR: Image capacity insufficient. Required: 3464 bits (433.00 bytes), Available: 2240 bits (280.00 bytes). Please use a larger image or reduce metadata length.",247.39
+Bukti TF 3.png,Group A (Single),Original,editor1.photo@gmail.com,N/A,N/A,1,10560,3288,31.14,45.12,VALID,True,PASSED,,463.14
+kodim08.png,Group A (Single),Original,editor1.photo@gmail.com,N/A,N/A,1,6144,3288,53.52,40.48,VALID,True,PASSED,,427.45

@@ -1,0 +1,26 @@
+filename,group,initial_status,creator_email,subsequent_status,editor_email,history_count,available_capacity_bits,used_capacity_bits,capacity_usage_pct,psnr_db,sha256_integrity,history_verified,overall_status,error_message,exec_time_ms
+Generate AI 5.png,Group B (Multi-User),Original,qc.inspector@gmail.com,Edited,editor1.photo@gmail.com,0,2240,0,0.0,0.0,N/A,False,SKIPPED (Insufficient Capacity),"ERROR: Image capacity insufficient. Required: 3280 bits (410.00 bytes), Available: 2240 bits (280.00 bytes). Please use a larger image or reduce metadata length.",178.29
+Poster 2.png,Group B (Multi-User),AI Generated,qc.inspector@gmail.com,Edited,editor1.photo@gmail.com,2,31800,4040,12.7,38.72,VALID,True,PASSED,,8375.51
+kodim04.png,Group B (Multi-User),AI Generated,reviewer.team@gmail.com,Edited,editor1.photo@gmail.com,2,6144,4168,67.84,36.04,VALID,True,PASSED,,3306.08
+Bukti TF 4.png,Group B (Multi-User),Original,editor1.photo@gmail.com,Edited,cahayatirta11@gmail.com,2,10560,4040,38.26,41.16,VALID,True,PASSED,,3277.25
+kodim07.png,Group B (Multi-User),AI Generated,lead.editor@gmail.com,Edited,qc.inspector@gmail.com,2,6144,4032,65.62,36.35,VALID,True,PASSED,,3389.26
+Poster 4.png,Group A (Single),AI Generated,reviewer.team@gmail.com,N/A,N/A,1,24576,3320,13.51,44.17,VALID,True,PASSED,,2387.76
+kodim10.png,Group A (Single),AI Generated,reviewer.team@gmail.com,N/A,N/A,1,6144,3320,54.04,40.59,VALID,True,PASSED,,2021.39
+Poster 1.png,Group A (Single),AI Generated,curator.digital@gmail.com,N/A,N/A,0,31520,0,0.0,0.0,N/A,False,FAILED (INTEGRITY ERROR: Metadata has been altered or corrupted.),INTEGRITY ERROR: Metadata has been altered or corrupted.,7254.39
+Bukti TF 1.png,Group A (Single),Edited,lead.editor@gmail.com,N/A,N/A,1,18800,3256,17.32,46.37,VALID,True,PASSED,,1549.89
+Generate AI 1.png,Group A (Single),AI Generated,reviewer.team@gmail.com,N/A,N/A,1,9088,3320,36.53,41.48,VALID,True,PASSED,,1700.09
+kodim05.png,Group A (Single),Edited,editor1.photo@gmail.com,N/A,N/A,1,6144,3272,53.26,40.4,VALID,True,PASSED,,1156.09
+kodim02.png,Group A (Single),AI Generated,lead.editor@gmail.com,N/A,N/A,1,6144,3304,53.78,40.31,VALID,True,PASSED,,1179.79
+kodim01.png,Group A (Single),Original,reviewer.team@gmail.com,N/A,N/A,1,6144,3288,53.52,40.4,VALID,True,PASSED,,1067.27
+Generate AI 2.png,Group A (Single),AI Generated,curator.digital@gmail.com,N/A,N/A,1,24435,3464,14.18,43.1,VALID,True,PASSED,,3466.56
+Bukti TF 3.png,Group A (Single),AI Generated,cahayatirta11@gmail.com,N/A,N/A,1,10560,3320,31.44,45.16,VALID,True,PASSED,,2824.11
+kodim08.png,Group A (Single),Edited,designer.alpha@gmail.com,N/A,N/A,1,6144,3280,53.39,40.42,VALID,True,PASSED,,1807.06
+Bukti TF 5.png,Group A (Single),Edited,reviewer.team@gmail.com,N/A,N/A,1,10560,3272,30.98,45.15,VALID,True,PASSED,,1356.55
+Generate AI 3.png,Group A (Single),Original,designer.alpha@gmail.com,N/A,N/A,0,2240,0,0.0,0.0,N/A,False,SKIPPED (Insufficient Capacity),"ERROR: Image capacity insufficient. Required: 3296 bits (412.00 bytes), Available: 2240 bits (280.00 bytes). Please use a larger image or reduce metadata length.",42.93
+Poster 3.png,Group A (Single),AI Generated,designer.alpha@gmail.com,N/A,N/A,1,22680,3328,14.67,43.35,VALID,True,PASSED,,5010.29
+kodim06.png,Group A (Single),Edited,reviewer.team@gmail.com,N/A,N/A,1,6144,3272,53.26,40.56,VALID,True,PASSED,,2244.16
+Generate AI 4.png,Group A (Single),Original,designer.alpha@gmail.com,N/A,N/A,0,2240,0,0.0,0.0,N/A,False,SKIPPED (Insufficient Capacity),"ERROR: Image capacity insufficient. Required: 3296 bits (412.00 bytes), Available: 2240 bits (280.00 bytes). Please use a larger image or reduce metadata length.",41.07
+Bukti TF 2.png,Group A (Single),Edited,artist.studio@gmail.com,N/A,N/A,1,10560,3272,30.98,45.13,VALID,True,PASSED,,1161.62
+kodim09.png,Group A (Single),Original,qc.inspector@gmail.com,N/A,N/A,1,6144,3280,53.39,40.56,VALID,True,PASSED,,920.54
+Poster 5.png,Group A (Single),Original,curator.digital@gmail.com,N/A,N/A,1,24576,3304,13.44,43.31,VALID,True,PASSED,,2536.86
+kodim03.png,Group A (Single),Original,reviewer.team@gmail.com,N/A,N/A,1,6144,3288,53.52,40.5,VALID,True,PASSED,,1085.22

@@ -1,0 +1,26 @@
+filename,group,initial_status,creator_email,subsequent_status,editor_email,history_count,available_capacity_bits,used_capacity_bits,capacity_usage_pct,psnr_db,sha256_integrity,history_verified,overall_status,error_message,exec_time_ms
+Poster 2.png,Group B (Multi-User),AI Generated,lead.editor@gmail.com,Edited,designer.alpha@gmail.com,2,31800,4048,12.73,38.73,VALID,True,PASSED,,4509.58
+Poster 1.png,Group B (Multi-User),AI Generated,qc.inspector@gmail.com,Edited,editor1.photo@gmail.com,1,31520,3272,10.38,39.21,VALID,False,FAILED (Verification Mismatch),,2536.07
+Poster 4.png,Group B (Multi-User),Original,curator.digital@gmail.com,Edited,qc.inspector@gmail.com,2,24576,4032,16.41,39.4,VALID,True,PASSED,,2074.06
+Poster 5.png,Group B (Multi-User),Original,curator.digital@gmail.com,Edited,artist.studio@gmail.com,2,24576,4168,16.96,38.35,VALID,True,PASSED,,1942.48
+Generate AI 2.png,Group B (Multi-User),Original,designer.alpha@gmail.com,Edited,curator.digital@gmail.com,2,24435,4184,17.12,38.31,VALID,True,PASSED,,2266.43
+kodim06.png,Group A (Single),Edited,curator.digital@gmail.com,N/A,N/A,1,6144,3288,53.52,40.45,VALID,True,PASSED,,420.79
+kodim08.png,Group A (Single),Original,editor1.photo@gmail.com,N/A,N/A,1,6144,3288,53.52,40.43,VALID,True,PASSED,,419.64
+kodim09.png,Group A (Single),Original,qc.inspector@gmail.com,N/A,N/A,1,6144,3280,53.39,40.56,VALID,True,PASSED,,437.07
+Generate AI 3.png,Group A (Single),AI Generated,editor1.photo@gmail.com,N/A,N/A,0,2240,0,0.0,0.0,N/A,False,SKIPPED (Insufficient Capacity),"ERROR: Image capacity insufficient. Required: 3320 bits (415.00 bytes), Available: 2240 bits (280.00 bytes). Please use a larger image or reduce metadata length.",29.92
+Bukti TF 2.png,Group A (Single),Edited,lead.editor@gmail.com,N/A,N/A,1,10560,3256,30.83,45.17,VALID,True,PASSED,,489.01
+Poster 3.png,Group A (Single),Original,lead.editor@gmail.com,N/A,N/A,1,22680,3272,14.43,43.34,VALID,True,PASSED,,1382.73
+Bukti TF 4.png,Group A (Single),Edited,editor1.photo@gmail.com,N/A,N/A,1,10560,3272,30.98,45.09,VALID,True,PASSED,,513.19
+kodim02.png,Group A (Single),Edited,cahayatirta11@gmail.com,N/A,N/A,1,6144,3272,53.26,40.4,VALID,True,PASSED,,451.36
+Bukti TF 5.png,Group A (Single),AI Generated,designer.alpha@gmail.com,N/A,N/A,0,10560,0,0.0,0.0,N/A,False,FAILED (INTEGRITY ERROR: Metadata has been altered or corrupted.),INTEGRITY ERROR: Metadata has been altered or corrupted.,338.3
+kodim03.png,Group A (Single),Edited,qc.inspector@gmail.com,N/A,N/A,1,6144,3264,53.12,40.55,VALID,True,PASSED,,431.19
+kodim04.png,Group A (Single),Original,lead.editor@gmail.com,N/A,N/A,1,6144,3272,53.26,40.19,VALID,True,PASSED,,440.39
+kodim01.png,Group A (Single),Original,lead.editor@gmail.com,N/A,N/A,1,6144,3272,53.26,40.39,VALID,True,PASSED,,424.64
+Generate AI 1.png,Group A (Single),AI Generated,qc.inspector@gmail.com,N/A,N/A,1,9088,3312,36.44,41.52,VALID,True,PASSED,,613.52
+Bukti TF 1.png,Group A (Single),Original,editor1.photo@gmail.com,N/A,N/A,0,18800,0,0.0,0.0,N/A,False,FAILED (INTEGRITY ERROR: Metadata has been altered or corrupted.),INTEGRITY ERROR: Metadata has been altered or corrupted.,568.35
+Bukti TF 3.png,Group A (Single),Original,designer.alpha@gmail.com,N/A,N/A,1,10560,3296,31.21,45.06,VALID,True,PASSED,,575.04
+kodim07.png,Group A (Single),AI Generated,artist.studio@gmail.com,N/A,N/A,1,6144,3320,54.04,40.47,VALID,True,PASSED,,477.69
+kodim05.png,Group A (Single),AI Generated,lead.editor@gmail.com,N/A,N/A,1,6144,3304,53.78,40.4,VALID,True,PASSED,,416.55
+Generate AI 4.png,Group A (Single),Original,cahayatirta11@gmail.com,N/A,N/A,0,2240,0,0.0,0.0,N/A,False,SKIPPED (Insufficient Capacity),"ERROR: Image capacity insufficient. Required: 3288 bits (411.00 bytes), Available: 2240 bits (280.00 bytes). Please use a larger image or reduce metadata length.",27.89
+kodim10.png,Group A (Single),Edited,reviewer.team@gmail.com,N/A,N/A,1,6144,3272,53.26,40.68,VALID,True,PASSED,,444.84
+Generate AI 5.png,Group A (Single),Original,curator.digital@gmail.com,N/A,N/A,0,2240,0,0.0,0.0,N/A,False,SKIPPED (Insufficient Capacity),"ERROR: Image capacity insufficient. Required: 3304 bits (413.00 bytes), Available: 2240 bits (280.00 bytes). Please use a larger image or reduce metadata length.",29.15

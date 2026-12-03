@@ -1,4 +1,4 @@
-﻿"""
+"""
 crypto_utils.py
 ---------------
 AES-128-CBC encryption/decryption and SHA-256 hashing utilities.
@@ -24,9 +24,9 @@ def derive_key(stego_key: str) -> bytes:
 # AES-128-CBC Encryption
 # ---------------------------------------------------------------------------
 
-def aes_encrypt(plaintext: str, stego_key: str) -> tuple:
+def aes_encrypt_bytes(data: bytes, stego_key: str) -> tuple:
     """
-    Encrypt a UTF-8 plaintext string with AES-128-CBC.
+    Encrypt raw *data* bytes with AES-128-CBC (PKCS#7 padded).
 
     Returns:
         (ciphertext_bytes, iv_bytes) -- both raw bytes.
@@ -34,8 +34,35 @@ def aes_encrypt(plaintext: str, stego_key: str) -> tuple:
     key = derive_key(stego_key)
     iv = os.urandom(16)
     cipher = AES.new(key, AES.MODE_CBC, iv)
-    ct = cipher.encrypt(pad(plaintext.encode("utf-8"), AES.block_size))
+    ct = cipher.encrypt(pad(data, AES.block_size))
     return ct, iv
+
+
+def aes_decrypt_bytes(ciphertext: bytes, iv: bytes, stego_key: str) -> bytes:
+    """
+    Decrypt AES-128-CBC ciphertext into raw bytes.
+
+    Raises:
+        ValueError: If decryption fails (bad key / corrupted data).
+    """
+    key = derive_key(stego_key)
+    cipher = AES.new(key, AES.MODE_CBC, iv)
+    try:
+        return unpad(cipher.decrypt(ciphertext), AES.block_size)
+    except (ValueError, KeyError) as exc:
+        raise ValueError(
+            f"AES decryption failed -- wrong key or corrupted data: {exc}"
+        ) from exc
+
+
+def aes_encrypt(plaintext: str, stego_key: str) -> tuple:
+    """
+    Encrypt a UTF-8 plaintext string with AES-128-CBC.
+
+    Returns:
+        (ciphertext_bytes, iv_bytes) -- both raw bytes.
+    """
+    return aes_encrypt_bytes(plaintext.encode("utf-8"), stego_key)
 
 
 def aes_decrypt(ciphertext: bytes, iv: bytes, stego_key: str) -> str:
@@ -45,12 +72,9 @@ def aes_decrypt(ciphertext: bytes, iv: bytes, stego_key: str) -> str:
     Raises:
         ValueError: If decryption fails (bad key / corrupted data).
     """
-    key = derive_key(stego_key)
-    cipher = AES.new(key, AES.MODE_CBC, iv)
     try:
-        pt = unpad(cipher.decrypt(ciphertext), AES.block_size)
-        return pt.decode("utf-8")
-    except (ValueError, KeyError) as exc:
+        return aes_decrypt_bytes(ciphertext, iv, stego_key).decode("utf-8")
+    except UnicodeDecodeError as exc:
         raise ValueError(
             f"AES decryption failed -- wrong key or corrupted data: {exc}"
         ) from exc
